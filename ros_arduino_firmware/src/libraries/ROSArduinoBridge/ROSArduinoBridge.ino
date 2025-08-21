@@ -44,28 +44,35 @@
     ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
-
-//#define USE_BASE      // Enable the base controller code
-#undef USE_BASE     // Disable the base controller code
+// -------------------------------------------------------------------------------
+// 是否启用基控制器【默认不启用，使用时要启用】
+#define USE_BASE      // Enable the base controller code
+// #undef USE_BASE     // Disable the base controller code
 
 /* Define the motor controller and encoder library you are using */
+// 编码器和电机驱动相关实现
 #ifdef USE_BASE
    /* The Pololu VNH5019 dual motor driver shield */
-   #define POLOLU_VNH5019
+  //  #define POLOLU_VNH5019
 
    /* The Pololu MC33926 dual motor driver shield */
    //#define POLOLU_MC33926
 
    /* The RoboGaia encoder shield */
-   #define ROBOGAIA
+  //  #define ROBOGAIA
    
    /* Encoders directly attached to Arduino board */
    //#define ARDUINO_ENC_COUNTER
+   // 自定义编码器驱动
+  #define ARDUINO_MY_COUNTER
 
    /* L298 Motor driver*/
-   //#define L298_MOTOR_DRIVER
+   // 自定义电机驱动
+  //  #define L298_MOTOR_DRIVER
+  #define L298P_MOTOR_DRIVER
 #endif
-
+// --------------------------------------------------------------------------------------------- end
+// 是否使用duoji
 #define USE_SERVOS  // Enable use of PWM servos as defined in servos.h
 //#undef USE_SERVOS     // Disable use of PWM servos
 
@@ -82,6 +89,7 @@
 #endif
 
 /* Include definition of serial commands */
+// 串口通信命令
 #include "commands.h"
 
 /* Sensor functions */
@@ -95,25 +103,29 @@
 
 #ifdef USE_BASE
   /* Motor driver function definitions */
-  #include "motor_driver.h"
+  #include "motor_driver.h" // 电机驱动
 
   /* Encoder driver function definitions */
-  #include "encoder_driver.h"
+  #include "encoder_driver.h" // 编码器驱动
 
   /* PID parameters and functions */
-  #include "diff_controller.h"
+  #include "diff_controller.h" // PID控制
 
   /* Run the PID loop at 30 times per second */
+  // 运行pid的频率
   #define PID_RATE           30     // Hz
 
   /* Convert the rate into an interval */
+  // pid之间运行的间隔时间，周期, 单位ms
   const int PID_INTERVAL = 1000 / PID_RATE;
   
   /* Track the next time we make a PID calculation */
+  // 周期换名字
   unsigned long nextPID = PID_INTERVAL;
 
   /* Stop the robot if it hasn't received a movement command
    in this number of milliseconds */
+  // 收到一次命令后的的运行时间，ms
   #define AUTO_STOP_INTERVAL 2000
   long lastMotorCommand = AUTO_STOP_INTERVAL;
 #endif
@@ -215,8 +227,9 @@ int runCommand() {
       moving = 0;
     }
     else moving = 1;
-    leftPID.TargetTicksPerFrame = arg1;
-    rightPID.TargetTicksPerFrame = arg2;
+    // 设置pid目标值
+    leftPID.TargetTicksPerFrame = arg1; // 目标左电机的速度为arg1 r/(1/30s)，单位:r每1/30s 【在串口绘图里看每个点的数值，即目标值，看是否接近目标】
+    rightPID.TargetTicksPerFrame = arg2; // 右编码器转动脉冲数，单位:r每1/30s
     Serial.println("OK"); 
     break;
   case UPDATE_PID:
@@ -224,10 +237,10 @@ int runCommand() {
        pid_args[i] = atoi(str);
        i++;
     }
-    Kp = pid_args[0];
-    Kd = pid_args[1];
-    Ki = pid_args[2];
-    Ko = pid_args[3];
+    // Kp = pid_args[0];
+    // Kd = pid_args[1];
+    // Ki = pid_args[2];
+    // Ko = pid_args[3];
     Serial.println("OK");
     break;
 #endif
@@ -263,6 +276,8 @@ void setup() {
     
     // enable PCINT1 and PCINT2 interrupt in the general interrupt mask
     PCICR |= (1 << PCIE1) | (1 << PCIE2);
+  #elif defined ARDUINO_MY_COUNTER
+    InitEncoder();
   #endif
   initMotorController();
   resetPID();
@@ -326,9 +341,10 @@ void loop() {
   }
   
 // If we are using base control, run a PID calculation at the appropriate intervals
+// ---------------------------------------------------------------------------------------- start
 #ifdef USE_BASE
   if (millis() > nextPID) {
-    updatePID();
+    updatePID(); // 循环使用pid更新pwm
     nextPID += PID_INTERVAL;
   }
   
@@ -338,6 +354,7 @@ void loop() {
     moving = 0;
   }
 #endif
+// ---------------------------------------------------------------------------------------- end
 
 // Sweep servos
 #ifdef USE_SERVOS

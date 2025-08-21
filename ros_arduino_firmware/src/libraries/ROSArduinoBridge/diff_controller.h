@@ -33,10 +33,10 @@ SetPointInfo;
 SetPointInfo leftPID, rightPID;
 
 /* PID Parameters */
-int Kp = 20;
-int Kd = 12;
-int Ki = 0;
-int Ko = 50;
+// int Kp = 3;
+// int Kd = 4.2;
+// int Ki = 0.01;
+// int Ko = 50;
 
 unsigned char moving = 0; // is the base in motion?
 
@@ -65,13 +65,67 @@ void resetPID(){
 }
 
 /* PID routine to compute the next motor commands */
-void doPID(SetPointInfo * p) {
+void doLeftPID(SetPointInfo * p) {
+  const int Kp = 3;
+  const int Kd = 4.2;
+  const int Ki = 0.01;
+  const int Ko = 50;
+
   long Perror;
   long output;
   int input;
 
   //Perror = p->TargetTicksPerFrame - (p->Encoder - p->PrevEnc);
+  // 1/30s计算，差就是速度
   input = p->Encoder - p->PrevEnc;
+  // Serial.println(input);
+  // 计算误差值
+  Perror = p->TargetTicksPerFrame - input;
+
+
+  /*
+  * Avoid derivative kick and allow tuning changes,
+  * see http://brettbeauregard.com/blog/2011/04/improving-the-beginner%E2%80%99s-pid-derivative-kick/
+  * see http://brettbeauregard.com/blog/2011/04/improving-the-beginner%E2%80%99s-pid-tuning-changes/
+  */
+  //output = (Kp * Perror + Kd * (Perror - p->PrevErr) + Ki * p->Ierror) / Ko;
+  // p->PrevErr = Perror;
+  output = (Kp * Perror - Kd * (input - p->PrevInput) + p->ITerm) / Ko;
+  p->PrevEnc = p->Encoder;
+
+  output += p->output;
+  // Accumulate Integral error *or* Limit output.
+  // Stop accumulating when output saturates
+  if (output >= MAX_PWM)
+    output = MAX_PWM;
+  else if (output <= -MAX_PWM)
+    output = -MAX_PWM;
+  else
+  /*
+  * allow turning changes, see http://brettbeauregard.com/blog/2011/04/improving-the-beginner%E2%80%99s-pid-tuning-changes/
+  */
+    p->ITerm += Ki * Perror;
+
+  p->output = output;
+  p->PrevInput = input;
+}
+
+/* PID routine to compute the next motor commands */
+void doRightPID(SetPointInfo * p) {
+  const int Kp = 2.8;
+  const int Kd = 0.6;
+  const int Ki = 0;
+  const int Ko = 50;
+
+  long Perror;
+  long output;
+  int input;
+
+  //Perror = p->TargetTicksPerFrame - (p->Encoder - p->PrevEnc);
+  // 1/30s计算，差就是速度
+  input = p->Encoder - p->PrevEnc;
+  // Serial.println(input);
+  // 计算误差值
   Perror = p->TargetTicksPerFrame - input;
 
 
@@ -121,8 +175,8 @@ void updatePID() {
   }
 
   /* Compute PID update for each motor */
-  doPID(&rightPID);
-  doPID(&leftPID);
+  doRightPID(&rightPID);
+  doLeftPID(&leftPID);
 
   /* Set the motor speeds accordingly */
   setMotorSpeeds(leftPID.output, rightPID.output);

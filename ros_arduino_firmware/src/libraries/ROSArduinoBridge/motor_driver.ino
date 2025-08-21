@@ -86,6 +86,39 @@
     setMotorSpeed(LEFT, leftSpeed);
     setMotorSpeed(RIGHT, rightSpeed);
   }
+#elif defined L298P_MOTOR_DRIVER
+  // 初始化L298P上驱动电机的pin角
+  void initMotorController()
+  {
+    pinMode(LEFT_DIRA,OUTPUT);
+    pinMode(LEFT_PWMA,OUTPUT);
+    pinMode(RIGHT_DIRA,OUTPUT);
+    pinMode(RIGHT_PWMA,OUTPUT);
+  }
+  // 设置单个电机的速度
+  void setMotorSpeed(int i, int spd)
+  {
+    int direct = (spd > 0 ? 1 : 0); // 控制电机转动方向
+    if (spd < 0) {
+      spd = -spd;
+    }
+    if (spd > 255) {
+      spd = 255;
+    }
+    if (i == LEFT) {
+      digitalWrite(LEFT_DIRA, (direct > 0 ? WHEEL_DIRECT_FORWARD : WHEEL_DIRECT_BACKWARD));
+      analogWrite(LEFT_PWMA,spd);
+      return;
+    }
+    digitalWrite(RIGHT_DIRA, (direct > 0 ? WHEEL_DIRECT_FORWARD : WHEEL_DIRECT_BACKWARD));
+    analogWrite(RIGHT_PWMA,spd);
+  }
+  // 设置两个电机的速度
+  void setMotorSpeeds(int leftSpeed, int rightSpeed)
+  {
+    setMotorSpeed(LEFT, leftSpeed);
+    setMotorSpeed(RIGHT, rightSpeed);
+  }
 #else
   #error A motor driver must be selected!
 #endif

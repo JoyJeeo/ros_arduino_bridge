@@ -12,6 +12,20 @@
   //below can be changed, but should be PORTC pins
   #define RIGHT_ENC_PIN_A PC4  //pin A4
   #define RIGHT_ENC_PIN_B PC5   //pin A5
+#elif defined ARDUINO_MY_COUNTER
+  // 定义引脚
+  #define LEFT_A 19 // int4
+  #define LEFT_B 18 // int5
+  #define RIGHT_A 21 // int2
+  #define RIGHT_B 20 // int3
+  // 函数声明
+  // 初始化函数：InitEncoder()
+  void InitEncoder();
+  // 中断函数
+  void LeftEncoderEventA();
+  void LeftEncoderEventB();
+  void RightEncoderEventA();
+  void RightEncoderEventB();
 #endif
    
 long readEncoder(int i);

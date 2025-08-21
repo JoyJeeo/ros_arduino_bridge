@@ -68,6 +68,106 @@
       return;
     }
   }
+#elif defined ARDUINO_MY_COUNTER
+  // 功能：实现左右点击脉冲计数
+  // 定义计数器
+  volatile long left_counter = 0;
+  volatile long right_counter = 0;
+
+  // 初始化
+  void InitEncoder()
+  {
+    // 读取pin角电平
+    pinMode(LEFT_A, INPUT);
+    pinMode(LEFT_B, INPUT);
+    pinMode(RIGHT_A, INPUT);
+    pinMode(RIGHT_B, INPUT);
+    // 设置编码器电平中断触发
+    attachInterrupt(4, LeftEncoderEventA, CHANGE);
+    attachInterrupt(5, LeftEncoderEventB, CHANGE);
+    attachInterrupt(2, RightEncoderEventA, CHANGE);
+    attachInterrupt(3, RightEncoderEventB, CHANGE);
+  }
+
+  // 编写中断回调
+  void LeftEncoderEventA()
+  {
+    if(digitalRead(LEFT_A) == HIGH){
+      if(digitalRead(LEFT_B) == HIGH){
+        left_counter--;  
+      } else {
+        left_counter++;  
+      }
+    } else {
+      if(digitalRead(LEFT_B) == LOW){
+        left_counter--;  
+      } else {
+        left_counter++;  
+      }  
+    }
+  }
+  void LeftEncoderEventB()
+  {
+    if(digitalRead(LEFT_B) == HIGH){
+      if(digitalRead(LEFT_A) == LOW){
+        left_counter--;
+      } else {
+        left_counter++;
+      }
+    } else {
+      if(digitalRead(LEFT_A) == HIGH){
+        left_counter--;
+      } else {
+        left_counter++;
+      }
+    }
+  }
+  void RightEncoderEventA()
+  {
+    if(digitalRead(RIGHT_A) == HIGH){
+      if(digitalRead(RIGHT_B) == HIGH){
+        right_counter--;  
+      } else {
+        right_counter++;  
+      }
+    } else {
+      if(digitalRead(RIGHT_B) == LOW){
+        right_counter--;  
+      } else {
+        right_counter++;  
+      }  
+    }
+  }
+  void RightEncoderEventB()
+  {
+    if(digitalRead(RIGHT_B) == HIGH){
+      if(digitalRead(RIGHT_A) == LOW){
+        right_counter--;
+      } else {
+        right_counter++;
+      }
+    } else {
+      if(digitalRead(RIGHT_A) == HIGH){
+        right_counter--;
+      } else {
+        right_counter++;
+      }
+    }
+  }
+
+  // 实现编码器数据读和重置的函数
+  // i表示LEFT/RIGHT，左右轮
+  long readEncoder(int i)
+  {
+    return i == LEFT ? left_counter : right_counter;
+  }
+  void resetEncoder(int i)
+  {
+    (i == LEFT ? (left_counter = 0) : (right_counter = 0));
+    // left_counter = i == LEFT ? 0 : left_counter;
+    // right_counter = 
+  }
+
 #else
   #error A encoder driver must be selected!
 #endif
